@@ -1,5 +1,10 @@
 # RunPool Changelog
 
+## [Show what is waiting for a runner] - 2026-09-05
+
+- Pin runs with a job nothing has picked up to the top of Show Recent Workflow Runs, with how long each has waited and the runner labels it is asking for
+- Read job status rather than run status, so a run whose jobs are already running no longer reads as waiting
+
 ## [Stop a paused pool's slots counting toward the busy fraction] - 2026-09-04
 
 - Exclude paused pools from the menu bar icon, its tooltip, and the root subtitle's busy/slot totals, so a fully busy pool no longer reads as partial because a sibling pool is paused

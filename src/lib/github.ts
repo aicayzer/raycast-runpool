@@ -318,6 +318,47 @@ export function jobDuration(job: WorkflowJob): string | undefined {
   return duration(job.startedAt, job.completedAt);
 }
 
+/**
+ * The job statuses that mean "GitHub has this and nothing has picked it up".
+ *
+ * `queued` is the ordinary one. The others come from deployment gates and
+ * reusable workflows, and treating only `queued` as waiting made a run held at
+ * one of those look like a run nobody was waiting for.
+ */
+const WAITING_JOB_STATUSES = new Set(["queued", "waiting", "requested", "pending"]);
+
+/**
+ * The jobs a run is waiting on, which is not the same question as whether the
+ * RUN says `queued`.
+ *
+ * A run reports `queued` from the moment GitHub accepts it until its first job
+ * starts, so a run whose jobs are all running still reads as queued at the run
+ * level for a while. Asking the jobs is the only way to tell a real wait from
+ * that lag, and it costs nothing: enrichment has already fetched them.
+ *
+ * A run whose jobs have not arrived yet returns nothing rather than guessing.
+ * Not enriched and enrichment-failed are indistinguishable here, and claiming a
+ * wait on either would put phantom rows in front of the reader.
+ */
+export function waitingJobs(run: WorkflowRun): WorkflowJob[] {
+  if (run.status === "completed" || !run.jobs) return [];
+  return run.jobs.filter((job) => WAITING_JOB_STATUSES.has(job.status));
+}
+
+/** How long a run has been waiting, measured from when GitHub accepted it. */
+export function waitedFor(run: WorkflowRun, now = Date.now()): string | undefined {
+  return duration(run.createdAt, new Date(now).toISOString());
+}
+
+/**
+ * The labels a waiting job is asking for, which is the actionable half of
+ * "why is this waiting". A pool that offers none of them is the answer.
+ */
+export function requestedLabels(jobs: WorkflowJob[]): string | undefined {
+  const labels = [...new Set(jobs.flatMap((job) => job.labels))].sort();
+  return labels.length ? labels.join(", ") : undefined;
+}
+
 function duration(startedAt: string | null, endedAt: string | null): string | undefined {
   if (!startedAt || !endedAt) return undefined;
   const started = Date.parse(startedAt);
