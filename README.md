@@ -41,7 +41,7 @@ The state tags use GitHub's own words, as shown on its runners settings page.
 
 ## AI
 
-Ask Raycast AI things like "what are my runner pools doing", "stop the marfa pool", "pause the marfa pool", or "pause runner pools". Pool and global pauses are separate; anything that changes state asks first.
+Ask Raycast AI things like "what are my runner pools doing", "stop the acme pool", "pause the acme pool", or "pause runner pools". Pool and global pauses are separate; anything that changes state asks first.
 
 ## Preferences
 
