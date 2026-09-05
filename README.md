@@ -11,7 +11,7 @@ brew install aicayzer/tap/runpool
 brew install gh && gh auth login
 ```
 
-[`runpool`](https://github.com/aicayzer/runpool) is what this extension drives, version 0.9.0 or newer. Older versions are refused rather than tolerated: `set-count --if-count` arrived in 0.9.0 and older ones ignore the flag instead of rejecting it, so a resize would look guarded here and not be, and a pool changed from another window at the same moment gets shrunk by an action meant to grow it. The [GitHub CLI](https://cli.github.com) is what `runpool` registers and deregisters runners through, and what this extension reads workflow history through, so an unauthenticated `gh` is not a partial setup — it is no setup at all.
+[`runpool`](https://github.com/aicayzer/runpool) is what this extension drives, version 0.9.0 or newer. Older versions are refused rather than tolerated: `set-count --if-count` arrived in 0.9.0 and older ones ignore the flag instead of rejecting it, so a resize would look guarded here and not be, and a pool changed from another window at the same moment gets shrunk by an action meant to grow it. The [GitHub CLI](https://cli.github.com) is what `runpool` registers and deregisters runners through, and what this extension reads workflow history through, so an unauthenticated `gh` is not a partial setup: it is no setup at all.
 
 The extension tells you which one is missing and how to fix it, so there is no harm in trying it first.
 
@@ -33,11 +33,11 @@ Every pool shows **`2/4`**: jobs running out of total runner slots. The icon fil
 
 The state tags use GitHub's own words, as shown on its runners settings page.
 
-- **Active** — jobs running.
-- **Idle** — runners connected, nothing running.
-- **Offline** — no runners connected. For an on-demand pool this is the normal resting state, not a fault, and it is styled neutrally. It wakes within about a minute of a job queueing.
-- **Unreachable** — GitHub has no online runners, so jobs will queue against this pool forever. The one state worth acting on, and the extension offers to re-register. Detecting it needs an authenticated `gh`; when GitHub cannot be asked the list says so rather than reporting every pool as healthy.
-- **Paused** — this pool is intentionally paused and will not start or wake until it is resumed. **Paused Globally** means Manage Runner Pools has paused every pool.
+- **Active:** jobs running.
+- **Idle:** runners connected, nothing running.
+- **Offline:** no runners connected. For an on-demand pool this is the normal resting state, not a fault, and it is styled neutrally. It wakes within about a minute of a job queueing.
+- **Unreachable:** GitHub has no online runners, so jobs will queue against this pool forever. The one state worth acting on, and the extension offers to re-register. Detecting it needs an authenticated `gh`; when GitHub cannot be asked the list says so rather than reporting every pool as healthy.
+- **Paused:** this pool is intentionally paused and will not start or wake until it is resumed. **Paused Globally** means Manage Runner Pools has paused every pool.
 
 ## AI
 
@@ -45,4 +45,4 @@ Ask Raycast AI things like "what are my runner pools doing", "stop the marfa poo
 
 ## Preferences
 
-**Executable Path** — only if `runpool` is installed somewhere unusual. Left empty, the extension looks in the standard locations.
+**Executable Path:** only if `runpool` is installed somewhere unusual. Left empty, the extension looks in the standard locations.
