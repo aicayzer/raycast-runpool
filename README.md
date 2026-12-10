@@ -27,6 +27,17 @@ The extension tells you which one is missing and how to fix it, so there is no h
 
 **Runner Status in Menu Bar** is off by default. Turn it on and the menu bar shows the mark filled to the proportion of runner slots in use. Monochrome by default; there is a preference for the RunPool blue.
 
+## Widget
+
+**Runner Pools** is a widget for Raycast's root search. Add it from Manage Widgets. It shows, in this order:
+
+- **Waiting:** jobs nothing has picked up, across the repositories your pools serve. It comes first because it is the number that asks for something, and the narrowest card shows only the first figure. Hover it for the runs behind the count. It fades when GitHub could not be asked, and shows `?` when no repository could be checked.
+- **Busy:** jobs running out of runner slots, with a ring filled to the same fraction. Paused pools are left out, as in the menu bar.
+- **Idle:** runners connected with nothing to run.
+- **Paused:** how many pools are paused, when some are. When every pool is paused, the card says so instead of Busy and Idle.
+
+Pool figures are read locally. The waiting count has to ask GitHub, one request per repository plus one per unfinished run, so the widget refreshes every five minutes while Raycast is hidden. Press Return on the card to open Show Runner Pools, or click Waiting to open Show Recent Workflow Runs.
+
 ## Reading it
 
 Every pool shows **`2/4`**: jobs running out of total runner slots. The icon fills to the same fraction, so the picture and the number always agree.

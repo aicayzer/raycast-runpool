@@ -289,25 +289,75 @@ export async function enrichWorkflowRun(run: WorkflowRun, pools: Pool[], signal?
 }
 
 /** Only a handful of per-run requests should be in flight at once. */
+async function mapWithConcurrency<T, R>(items: T[], concurrency: number, map: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = [];
+  let next = 0;
+
+  async function worker() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await map(items[index]);
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+  return results;
+}
+
 export async function enrichWorkflowRuns(
   runs: WorkflowRun[],
   pools: Pool[],
   signal?: AbortSignal,
   concurrency = 4,
 ): Promise<WorkflowRun[]> {
-  const enriched: WorkflowRun[] = [];
-  let next = 0;
+  return mapWithConcurrency(runs, concurrency, (run) => enrichWorkflowRun(run, pools, signal));
+}
 
-  async function worker() {
-    while (next < runs.length) {
-      const index = next;
-      next += 1;
-      enriched[index] = await enrichWorkflowRun(runs[index], pools, signal);
+/**
+ * Runs with a job nothing has picked up, across the given repositories,
+ * longest-waiting first.
+ *
+ * Built for a readout rather than a browser, so it asks GitHub as little as it
+ * can: one page of runs per repository, then jobs only for runs that have not
+ * finished. A completed run cannot be waiting, and fetching its jobs and pull
+ * requests the way the history view does would multiply the cost of every
+ * refresh by the length of the page.
+ *
+ * Only the newest page per repository is read. A run waiting behind a full
+ * page of newer ones is missed, which for a glance is the right trade.
+ */
+export async function findWaitingRuns(
+  repositories: string[],
+  signal?: AbortSignal,
+): Promise<{ runs: WorkflowRun[]; failures: SourceFailure[] }> {
+  const pages = await Promise.allSettled(
+    repositories.map((repository) => fetchSourcePage({ repository, nextPage: 1, hasMore: true, runs: [] }, signal)),
+  );
+
+  const failures: SourceFailure[] = [];
+  const open: WorkflowRun[] = [];
+  pages.forEach((page, index) => {
+    if (page.status === "fulfilled") open.push(...page.value.runs.filter((run) => run.status !== "completed"));
+    else failures.push({ repository: repositories[index], message: errorText(page.reason), error: page.reason });
+  });
+
+  // A run whose jobs cannot be read is left out rather than counted, for the
+  // reason `waitingJobs` gives: an unknown is not a wait. It is still reported
+  // as a failure, so a timeout or rate limit here cannot pass for "nothing".
+  const withJobs = await mapWithConcurrency(open, 4, async (run) => {
+    try {
+      return { ...run, jobs: await workflowRunJobs(run, signal) };
+    } catch (error) {
+      failures.push({ repository: run.repository, message: errorText(error), error });
+      return run;
     }
-  }
+  });
 
-  await Promise.all(Array.from({ length: Math.min(concurrency, runs.length) }, worker));
-  return enriched;
+  const runs = withJobs
+    .filter((run) => waitingJobs(run).length > 0)
+    .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
+  return { runs, failures };
 }
 
 export function runDuration(run: WorkflowRun, now = Date.now()): string | undefined {
